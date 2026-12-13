@@ -64,4 +64,3 @@ button.x{padding:2px 9px}
 #help p{margin:9px 0;color:rgba(232,213,255,.88)}#help b{color:var(--pink);font-weight:600}#help hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 #help code,#help kbd{font:11.5px var(--mono);background:rgba(173,46,255,.15);padding:1px 6px;border-radius:3px}
 
-@media (max-width:900px){#lib{display:none}#detail{width:calc(100% - 32px);top:auto;bottom:44px;height:44%}#hints{display:none}}

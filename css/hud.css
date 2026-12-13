@@ -11,7 +11,7 @@
 /* ───────── library rail ───────── */
 #lib{position:absolute;left:16px;top:68px;bottom:44px;width:60px;display:flex;flex-direction:column;overflow:hidden;transition:width .28s cubic-bezier(.2,.8,.2,1);z-index:6}
 #lib:hover,#lib.open,#lib:focus-within{width:288px}
-.rail-h{display:flex;align-items:center;height:44px;flex:none;border-bottom:1px solid rgba(173,46,255,.2);white-space:nowrap}
+.rail-h{cursor:pointer;display:flex;align-items:center;height:44px;flex:none;border-bottom:1px solid rgba(173,46,255,.2);white-space:nowrap}
 .rail-h .mark{flex:none;width:58px;display:flex;justify-content:center}
 .rail-h .mark i{width:14px;height:10px;border-top:2px solid var(--lilac);border-bottom:2px solid var(--lilac);position:relative}
 .rail-h .mark i::after{content:"";position:absolute;left:0;right:0;top:2px;height:2px;background:var(--lilac)}
@@ -52,7 +52,7 @@
 #card .ch{margin-top:4px;padding:8px 13px 10px;border-top:1px solid rgba(173,46,255,.2);font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 
 /* ───────── data sheet ───────── */
-#detail{position:absolute;right:16px;top:68px;bottom:44px;width:404px;display:flex;flex-direction:column;overflow:hidden;padding:0;z-index:5}
+#detail{position:absolute;right:16px;top:68px;bottom:44px;width:min(404px,calc(100vw - 100px));transition:transform .45s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden;padding:0;z-index:5}
 #detail.in{animation:slideIn .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes slideIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 .d-top{flex:none;display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid rgba(173,46,255,.2);font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -103,7 +103,33 @@
 .parts a span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .parts a em{font:500 9.5px var(--mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--pink)}
 .d-foot{flex:none;padding:9px 16px 11px;border-top:1px solid rgba(173,46,255,.2);font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
-@media (max-width:900px){#lib{bottom:auto;height:auto;max-height:50%}}
+}
 
 #libList li .ix b{position:relative}
 #libList li .ix b::after{content:"";position:absolute;right:3px;top:3px;width:4px;height:4px;background:var(--c)}
+
+/* collapse */
+.fold{margin-left:12px;width:24px;height:22px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:2px;color:var(--lilac)}
+.d-top .st{margin-left:auto}
+.handle{display:none;position:absolute;inset:0 auto 0 0;width:40px;padding:0;border:0;border-radius:0;background:linear-gradient(90deg,rgba(173,46,255,.16),transparent);flex-direction:column;align-items:center;gap:14px;padding-top:16px;color:var(--pink)}
+.handle span{writing-mode:vertical-rl;font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--lilac)}
+#detail.collapsed{transform:translateX(calc(100% - 40px))}
+#detail.collapsed .handle{display:flex}
+#detail.collapsed>:not(.handle){opacity:0;pointer-events:none;transition:opacity .2s}
+#detail:not(.collapsed)>:not(.handle){transition:opacity .3s .2s}
+
+/* narrow screens (phones, iPad portrait): data sheet becomes a bottom sheet */
+@media (max-width:720px){
+  #detail{left:12px;right:12px;top:auto;bottom:40px;width:auto;height:58%}
+  #detail.collapsed{transform:translateY(calc(100% - 44px))}
+  .handle{inset:0 0 auto 0;width:auto;height:44px;flex-direction:row;justify-content:center;padding:0}
+  .handle svg{transform:rotate(90deg)}
+  .handle span{writing-mode:horizontal-tb}
+  .d-head h2{font-size:20px}
+  #hints{display:none}
+  #lib{bottom:auto;height:auto;max-height:calc(100% - 120px)}
+  #lib:hover:not(.open){width:60px}
+  #lib:not(.open) #libList,#lib:not(.open) .rail-f{display:none}
+  #lib.open{box-shadow:0 0 0 100vmax rgba(4,1,12,.45)}
+  #card{display:none}
+}

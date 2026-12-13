@@ -2,7 +2,7 @@
 // Anything the model does not carry is derived deterministically so imported models still get a full HUD.
 
 const hash = (s) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
-const pick = (arr, seed) => arr[seed % arr.length];
+const pick = (arr, seed) => arr[(seed >>> 0) % arr.length];
 const fmt = (n, d = 1) => (Math.abs(n) >= 100 ? n.toFixed(0) : n.toFixed(d));
 
 export function parseSpecs(u) {

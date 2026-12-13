@@ -41,6 +41,7 @@ python3 -m http.server 4180 --bind 0.0.0.0
 | **Hold 3 s** on a focused part | The part opens into its own sub-parts. Repeat as deep as the model goes. |
 | **Drag** | Free rotation at any angle, in any state. Touch works the same way. |
 | **Wheel / pinch** · **right-drag** | Zoom · pan. |
+| **`]`** or the arrow on the data sheet | Collapse / expand the data sheet. |
 | **Triple-click** (or `Esc`) | Step back one level. The scene plays in reverse: parts return and re-assemble. |
 
 <p align="center">

@@ -58,7 +58,7 @@ pedestal.renderOrder = 0; scene.add(pedestal);
 /* ------------------------------------------------------------------ state */
 const S = {
   root: null, current: null, selected: null, hovered: null, nodes: [], leaves: [], history: [], meta: { unitToMM: 1000 }, s: 1,
-  view: { center: new THREE.Vector3(), r: 1, tCenter: new THREE.Vector3(), tR: 1, zoom: 1, tZoom: 1, pan: new THREE.Vector2(), shift: 0, occ: 0.1 },
+  view: { center: new THREE.Vector3(), r: 1, tCenter: new THREE.Vector3(), tR: 1, zoom: 1, tZoom: 1, pan: new THREE.Vector2(), shift: 0, occ: 0.1, occV: 0 },
   spin: new THREE.Vector2(), autoSpin: true, pickables: [], tweens: new Set(), dirty: true, libIndex: 0, selSet: new Set(), hovSet: new Set(),
 };
 window.__holo = { S, pivot, camera, scene };
@@ -365,7 +365,7 @@ function updateLeader() {
   const W = innerWidth, H = innerHeight;
   const ax = (_c.x * 0.5 + 0.5) * W, ay = (-_c.y * 0.5 + 0.5) * H;
   const cw = 244, ch = el.card.offsetHeight || 150;
-  const rightMargin = S.detailOpen ? 436 : 20, leftMargin = 96;
+  const rightMargin = S.detailOpen && !narrow() ? rightOcc() : 20, leftMargin = 96;
   let cx = ax + 90; if (cx + cw > W - rightMargin) cx = ax - 90 - cw;
   cx = clamp(cx, leftMargin, Math.max(leftMargin, W - rightMargin - cw));
   let cy = clamp(ay - 120, 70, H - ch - 70);
@@ -381,6 +381,13 @@ const splitNum = (s) => { const m = String(s).match(/^([−-]?\d[\d.,]*)\s*(.*)$
 const kpiCell = (label, v, bar) => { const p = splitNum(v); return `<div class="kpi"><span class="lbl9">${esc(label)}</span>${p && p[1].length < 10 && p[0].length < 8 ? `<b>${esc(p[0])}<small>${esc(p[1])}</small></b>` : `<b class="txt">${esc(v)}</b>`}${bar != null ? `<span class="meter"><i style="width:${Math.round(bar * 100)}%"></i></span>` : ''}</div>`; };
 const cells = (rows) => { let col = 0; const w = rows.map((r, i) => { let wide = String(r.v).length > 26; if (!wide && col === 0 && i === rows.length - 1) wide = true; col = wide ? 0 : (col + 1) % 2; return wide; }); return `<div class="grid">${rows.map((r, i) => `<div class="c${w[i] ? ' w' : ''}"><span class="lbl9">${esc(r.k)}</span><b>${esc(r.v)}</b>${r.bar != null ? `<span class="meter"><i style="width:${Math.round(r.bar * 100)}%"></i></span>` : ''}</div>`).join('')}</div>`; };
 let detailTab = 'ov';
+let detailCollapsed = false;
+const narrow = () => innerWidth <= 720;
+const rightOcc = () => (!S.detailOpen || narrow() ? 16 : detailCollapsed ? 56 : el.detail.offsetWidth + 32);
+function setCollapsed(v) {
+  detailCollapsed = v; el.detail.classList.toggle('collapsed', v);
+  const f = el.detail.querySelector('.fold'); if (f) f.title = v ? 'Expand data sheet' : 'Collapse data sheet';
+}
 function renderDetail() {
   const n = S.current;
   if (n === S.root && !S.root.leaf) { el.detail.classList.add('hidden'); S.detailOpen = false; return; }
@@ -404,7 +411,7 @@ function renderDetail() {
   const warn = /nrnd/i.test(id('Lifecycle'));
   const pane = (k, html) => `<section class="pane${detailTab === k ? ' on' : ''}" data-p="${k}">${html}</section>`;
   el.detail.innerHTML = `
-    <div class="d-top"><span class="pn">PN · ${esc(id('Part number'))}</span><span class="st"><i class="${warn ? 'warn' : ''}"></i>${esc(id('Lifecycle'))} · ${esc(id('Revision'))}</span></div>
+    <div class="d-top"><span class="pn">PN · ${esc(id('Part number'))}</span><span class="st"><i class="${warn ? 'warn' : ''}"></i>${esc(id('Lifecycle'))} · ${esc(id('Revision'))}</span><button class="fold" aria-label="Collapse data sheet" title="Collapse data sheet"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
     <div class="d-head"><div class="tg"><span class="${kc}">${esc(n.kind || 'part')}</span><span>${esc(d.cls)}</span></div>
       <h2>${esc(d.title)}</h2><div class="path">${esc(path.join('  ›  '))}</div><p>${esc(d.desc)}</p></div>
     <div class="kpis">${kp.join('')}</div>
@@ -419,8 +426,14 @@ function renderDetail() {
       ${pane('so', `<div class="sec">Sourcing</div>${cells(d.sourcing)}<div class="sec">Physical</div>${cells(d.physical)}`)}
       ${n.children.length ? pane('pa', `<div class="sec">Contains</div><div class="parts">${kids}</div>`) : ''}
     </div>
-    <div class="d-foot"><span>Hold 3 s · open into sub-parts</span><span>Triple-click · back</span></div>`;
-  el.detail.classList.remove('hidden'); el.detail.classList.remove('in'); void el.detail.offsetWidth; el.detail.classList.add('in'); S.detailOpen = true;
+    <div class="d-foot"><span>Hold 3 s · open into sub-parts</span><span>Triple-click · back</span></div>
+    <button class="handle" aria-label="Expand data sheet"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M8 2L4 6l4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Data sheet</span></button>`;
+  const wasHidden = el.detail.classList.contains('hidden');
+  el.detail.classList.remove('hidden'); el.detail.classList.remove('in');
+  if (wasHidden && !detailCollapsed) { void el.detail.offsetWidth; el.detail.classList.add('in'); }
+  S.detailOpen = true; setCollapsed(detailCollapsed);
+  el.detail.querySelector('.fold').addEventListener('click', () => setCollapsed(true));
+  el.detail.querySelector('.handle').addEventListener('click', () => setCollapsed(false));
   el.detail.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
     detailTab = b.dataset.t;
     el.detail.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
@@ -528,7 +541,7 @@ function renderLibrary() {
   const items = [...LIBRARY.map((m, i) => ({ ...m, i })), ...imported.map((m, k) => ({ name: m.name, tag: 'IMPORTED', note: (m.buffer.byteLength / 1024).toFixed(0) + ' KB', i: LIBRARY.length + k }))];
   el.libList.innerHTML = items.map((m) => { const t = m.tag.toLowerCase().split(' ')[0]; return `<li data-i="${m.i}" class="t-${esc(t)}${m.i === S.libIndex ? ' sel' : ''}" title="${esc(m.name)}"><span class="ix"><b>${String(m.i + 1).padStart(2, '0')}</b></span><span class="meta"><em>${esc(m.tag.toLowerCase())}</em><b>${esc(m.name)}</b><small>${esc(m.note)}</small></span></li>`; }).join('');
   $('libCount').textContent = items.length;
-  el.libList.querySelectorAll('li').forEach((li) => li.addEventListener('click', () => loadIndex(+li.dataset.i)));
+  el.libList.querySelectorAll('li').forEach((li) => li.addEventListener('click', () => { if (narrow()) $('lib').classList.remove('open'); loadIndex(+li.dataset.i); }));
 }
 async function present(res, name, idx) {
   setLoad('Building model', 0.6); el.loading.classList.remove('done'); await nextFrame();
@@ -593,14 +606,17 @@ function frame(now) {
   const explSmooth = S.current ? S.current.expl : 0;
   const rEff = v.r * (1 + 0.55 * explSmooth);
   const fovV = THREE.MathUtils.degToRad(camera.fov), fovH = 2 * Math.atan(Math.tan(fovV / 2) * camera.aspect);
-  v.occ += (((76 + (S.detailOpen ? 436 : 16)) / innerWidth) - v.occ) * (1 - Math.exp(-dt * 4));
+  v.occ += (((76 + rightOcc()) / innerWidth) - v.occ) * (1 - Math.exp(-dt * 4));
   const free = Math.max(0.4, 1 - v.occ);
-  const dist = rEff * Math.max(1 / Math.sin(fovV / 2), 1 / (Math.sin(fovH / 2) * free)) * v.zoom;
+  const sheetPx = narrow() && S.detailOpen ? (detailCollapsed ? 44 : el.detail.offsetHeight) + 40 : 0;
+  v.occV += ((sheetPx / innerHeight) - v.occV) * (1 - Math.exp(-dt * 4));
+  const freeV = Math.max(0.3, 1 - v.occV);
+  const dist = rEff * Math.max(1 / (Math.sin(fovV / 2) * freeV), 1 / (Math.sin(fovH / 2) * free)) * v.zoom;
   camera.position.set(0, 0, dist); camera.lookAt(0, 0, 0);
   const halfW = dist * Math.tan(fovV / 2) * camera.aspect;
-  const shiftT = ((76 - (S.detailOpen ? 436 : 16)) / innerWidth); v.shift += (shiftT - v.shift) * (1 - Math.exp(-dt * 4));
+  const shiftT = ((76 - rightOcc()) / innerWidth); v.shift += (shiftT - v.shift) * (1 - Math.exp(-dt * 4));
   _cen.copy(v.center).applyQuaternion(pivot.quaternion).negate();
-  const ox = v.pan.x + v.shift * halfW, oy = v.pan.y;
+  const ox = v.pan.x + v.shift * halfW, oy = v.pan.y + v.occV * dist * Math.tan(fovV / 2);
   pivot.position.set(_cen.x + ox, _cen.y + oy, _cen.z);
   camera.near = Math.max(dist * 0.01, 1e-5); camera.far = 600; camera.updateProjectionMatrix();
 
@@ -623,3 +639,6 @@ renderLibrary();
 })();
 
 Object.assign(window.__holo, { renderer, pick, focusNode, toggleOpen, select, goBack, goTo, tween, ptr });
+
+document.querySelector('.rail-h').addEventListener('click', () => $('lib').classList.toggle('open'));
+addEventListener('keydown', (e) => { if (e.key === ']' && S.detailOpen) setCollapsed(!detailCollapsed); });
