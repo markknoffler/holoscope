@@ -6,7 +6,7 @@ import { importUrl, importBuffer, EXTS } from './importers.js';
 /* ------------------------------------------------------------------ config */
 const HOLD_MS = 3000;
 const DBL_MS = 290;
-const EXPLODE_MS = 2800, AWAY_MS = 1800;
+const EXPLODE_MS = 5600, AWAY_MS = 4000;
 const LIBRARY = [
   { name: 'AETHER-X7 Survey Drone', file: 'models/aether_x7.glb', tag: 'SYSTEM', note: '31 assemblies · 530+ parts' },
   { name: 'VORTEX-V9 FPGA Board', file: 'models/vortex_v9_fpga.glb', tag: 'ELECTRONIC', note: 'FCBGA · DDR4 · MIPI' },
@@ -189,8 +189,8 @@ function mountModel(obj, meta, label) {
     if (mag < 0.06 * P.r) { const h = hash(n.name + n.id); const a = (h % 628) / 100; dir = new THREE.Vector3(Math.cos(a), 0.35 + ((h >> 8) % 60) / 100, Math.sin(a)).normalize(); }
     else dir = v.clone().divideScalar(mag);
     const rel = Math.min(1, mag / P.r);
-    const amount = P.r * (0.07 + 0.3 * rel);
-    n.delay = 0.2 * rel;
+    const amount = P.r * (0.16 + 0.78 * rel);
+    n.delay = 0.38 * rel;
     n.eLocal.copy(dir.multiplyScalar(amount)).applyMatrix3(rotationInverse(n.obj.parent));
   }
 
@@ -220,7 +220,7 @@ function stepTweens(now) {
   for (const n of S.tweens) {
     for (const k of Object.keys(n.tw)) {
       const t = n.tw[k]; const p = clamp((now - t.t0) / t.dur, 0, 1);
-      n[k] = t.from + (t.to - t.from) * (k === 'expl' ? p * p * (3 - 2 * p) * 0.35 + p * 0.65 : ease(p));
+      n[k] = t.from + (t.to - t.from) * (k === 'expl' ? p * p * p * (p * (6 * p - 15) + 10) : ease(p));
       if (p >= 1) { n[k] = t.to; delete n.tw[k]; }
     }
     if (!Object.keys(n.tw).length) S.tweens.delete(n);
@@ -275,7 +275,7 @@ function focusNode(n) {
   if (!n || n === S.current || n.parent !== S.current) return;
   const P = S.current;
   S.history.push(snapshot());
-  tween(P, 'expl', 0, EXPLODE_MS * 0.75);
+  tween(P, 'expl', 0, EXPLODE_MS * 0.9);
   const far = P.r * 2.6 + S.root.r * 0.6;
   for (const sib of P.children) {
     if (sib === n) continue;
@@ -548,7 +548,7 @@ async function present(res, name, idx) {
   mountModel(res.object, { unitToMM: res.unitToMM }, name);
   S.libIndex = idx; renderLibrary();
   // intro: the model assembles itself from an exploded state
-  S.root.expl = 1; tween(S.root, 'expl', 0, 3600); S.dirty = true;
+  S.root.expl = 1; tween(S.root, 'expl', 0, 6200); S.dirty = true;
   setLoad('Ready', 1); el.loading.classList.add('done');
   if (S.root.children.length) toast('Hold 3 s on the model to open it. Click a part to inspect it.', 4200);
 }
@@ -601,10 +601,10 @@ function frame(now) {
   }
 
   // camera framing (smooth)
-  const v = S.view, k = 1 - Math.exp(-dt * 3.6);
-  v.center.lerp(v.tCenter, k); v.r += (v.tR - v.r) * k; v.zoom += (v.tZoom - v.zoom) * (1 - Math.exp(-dt * 9));
+  const v = S.view, k = 1 - Math.exp(-dt * 2.2);
+  v.center.lerp(v.tCenter, k); v.r += (v.tR - v.r) * k; v.zoom += (v.tZoom - v.zoom) * (1 - Math.exp(-dt * 5));
   const explSmooth = S.current ? S.current.expl : 0;
-  const rEff = v.r * (1 + 0.55 * explSmooth);
+  const rEff = v.r * (1 + 1.25 * explSmooth);
   const fovV = THREE.MathUtils.degToRad(camera.fov), fovH = 2 * Math.atan(Math.tan(fovV / 2) * camera.aspect);
   v.occ += (((76 + rightOcc()) / innerWidth) - v.occ) * (1 - Math.exp(-dt * 4));
   const free = Math.max(0.4, 1 - v.occ);
