@@ -18,18 +18,16 @@ It runs entirely client-side: no build step, no backend, no account.
 ```bash
 git clone https://github.com/<your-user>/holoscope.git
 cd holoscope
-python3 -m http.server 4180
+npm run dev
 ```
 
-Open <http://localhost:4180>. Any static file server works (`npx serve`, `caddy file-server`, …).
-ES modules and WebAssembly need `http://`, so opening `index.html` straight from disk will not work.
+`npm run dev` starts a zero-dependency static server (Node 18+, nothing to install) and prints a
+**Local** and a **Network** URL. Any static file server works too (`python3 -m http.server`, `npx serve`, …),
+but ES modules and WebAssembly need `http://`, so opening `index.html` straight from disk will not work.
 
-**On a tablet or phone** — serve on all interfaces and open the machine's LAN address:
-
-```bash
-python3 -m http.server 4180 --bind 0.0.0.0
-# then browse to http://<your-computer-ip>:4180 from the same Wi-Fi
-```
+**On a tablet or phone** — open the **Network** URL that `npm run dev` prints, from a device on the same
+Wi-Fi. If it will not load, the Wi-Fi may isolate clients from each other (common on guest, hotel and campus
+networks), or your OS firewall is blocking the port.
 
 ## Interaction
 

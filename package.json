@@ -1,0 +1,12 @@
+{
+  "name": "holoscope",
+  "version": "1.0.0",
+  "description": "Holographic 3D model and assembly viewer that runs entirely in the browser.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs"
+  }
+}
