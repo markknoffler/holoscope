@@ -58,7 +58,7 @@ pedestal.renderOrder = 0; scene.add(pedestal);
 /* ------------------------------------------------------------------ state */
 const S = {
   root: null, current: null, selected: null, hovered: null, nodes: [], leaves: [], history: [], meta: { unitToMM: 1000 }, s: 1,
-  view: { center: new THREE.Vector3(), r: 1, tCenter: new THREE.Vector3(), tR: 1, zoom: 1, tZoom: 1, pan: new THREE.Vector2(), shift: 0, occ: 0.1, occV: 0 },
+  view: { center: new THREE.Vector3(), r: 1, tCenter: new THREE.Vector3(), tR: 1, zoom: 1, tZoom: 1, pan: new THREE.Vector2(), shift: 0, occ: 0.1, occV: 0, ex: 0 },
   spin: new THREE.Vector2(), autoSpin: true, pickables: [], tweens: new Set(), dirty: true, libIndex: 0, selSet: new Set(), hovSet: new Set(),
 };
 window.__holo = { S, pivot, camera, scene };
@@ -200,7 +200,7 @@ function mountModel(obj, meta, label) {
   for (const l of S.leaves) for (const m of l.direct) { const p = byMesh.get(m); if (!p) continue; l.mats.push(m.material); if (p.edge) l.mats.push(p.edge.material); }
   for (const n of S.nodes) if (!n.leaf) { /* non-leaf directly-attached meshes (rare) */ for (const m of n.direct) { const p = byMesh.get(m); if (p) { n.mats.push(m.material); if (p.edge) n.mats.push(p.edge.material); } } }
 
-  S.root = root; S.current = root;
+  S.root = root; S.current = root; S.camNode = root; clearTimeout(camTimer);
   S.view.center.copy(root.C); S.view.tCenter.copy(root.C); S.view.r = S.view.tR = root.r; S.view.zoom = S.view.tZoom = 1; S.view.pan.set(0, 0);
   rebuildPickables(); renderCrumbs(); hideCard(); renderDetail();
   $('btnBack').disabled = true;
@@ -209,10 +209,10 @@ function mountModel(obj, meta, label) {
 }
 
 /* ------------------------------------------------------------------ tweens & animation of the hierarchy */
-function tween(n, key, to, dur) {
+function tween(n, key, to, dur, delay = 0) {
   const cur = n[key];
   if (Math.abs(cur - to) < 1e-4) { n[key] = to; if (n.tw[key]) delete n.tw[key]; return; }
-  n.tw[key] = { from: cur, to, t0: performance.now(), dur: dur * (0.35 + 0.65 * Math.abs(to - cur)) };
+  n.tw[key] = { from: cur, to, t0: performance.now() + delay, dur: dur * (0.35 + 0.65 * Math.abs(to - cur)) };
   S.tweens.add(n);
 }
 function stepTweens(now) {
@@ -248,14 +248,22 @@ function applyPositions() {
 
 /* ------------------------------------------------------------------ states: explode / focus / back */
 function snapshot() { return { current: S.current, st: S.nodes.map((n) => [n.tw.expl ? n.tw.expl.to : n.expl, n.tw.away ? n.tw.away.to : n.away]) }; }
+const PULLBACK_MS = 1500;   // going back: the camera pulls out first, then the parts return
 function restore(s) {
-  S.nodes.forEach((n, i) => { tween(n, 'expl', s.st[i][0], EXPLODE_MS); tween(n, 'away', s.st[i][1], AWAY_MS); });
+  const wait = s.current !== S.current ? PULLBACK_MS : 0;
+  S.nodes.forEach((n, i) => { tween(n, 'expl', s.st[i][0], EXPLODE_MS, wait); tween(n, 'away', s.st[i][1], AWAY_MS, wait); });
   setCurrent(s.current);
 }
-function setCurrent(n) {
+let camTimer = 0;
+function setCurrent(n, camDelay = 0) {
   S.current = n; select(null);
-  S.view.tCenter.copy(n.C); S.view.tR = n.r; S.view.pan.set(0, 0);
-  rebuildPickables(); renderCrumbs(); renderDetail();
+  clearTimeout(camTimer);
+  const aim = () => { S.camNode = n; S.view.tCenter.copy(n.C); S.view.tR = n.r; S.view.pan.set(0, 0); renderDetail(); };
+  if (camDelay > 0) {   // focusing: the other parts fly away first, then the camera moves in
+    el.detail.classList.add('hidden'); S.detailOpen = false;
+    camTimer = setTimeout(aim, camDelay);
+  } else aim();
+  rebuildPickables(); renderCrumbs();
   $('btnBack').disabled = S.history.length === 0;
 }
 function rebuildPickables() { S.pickables = S.current.meshes; }
@@ -285,7 +293,7 @@ function focusNode(n) {
     tween(sib, 'away', 1, AWAY_MS);
   }
   tween(n, 'away', 0, AWAY_MS * 0.5);
-  setCurrent(n);
+  setCurrent(n, AWAY_MS * 0.78);
   toast('Focus — ' + n.label, 1600);
 }
 function goBack() {
@@ -603,8 +611,8 @@ function frame(now) {
   // camera framing (smooth)
   const v = S.view, k = 1 - Math.exp(-dt * 2.2);
   v.center.lerp(v.tCenter, k); v.r += (v.tR - v.r) * k; v.zoom += (v.tZoom - v.zoom) * (1 - Math.exp(-dt * 5));
-  const explSmooth = S.current ? S.current.expl : 0;
-  const rEff = v.r * (1 + 1.25 * explSmooth);
+  v.ex += ((S.camNode ? S.camNode.expl : 0) - v.ex) * (1 - Math.exp(-dt * 2.2));
+  const rEff = v.r * (1 + 1.25 * v.ex);
   const fovV = THREE.MathUtils.degToRad(camera.fov), fovH = 2 * Math.atan(Math.tan(fovV / 2) * camera.aspect);
   v.occ += (((76 + rightOcc()) / innerWidth) - v.occ) * (1 - Math.exp(-dt * 4));
   const free = Math.max(0.4, 1 - v.occ);
