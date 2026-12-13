@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holoscope — holographic 3D model and assembly viewer</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/hud.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+  <svg id="leader" width="100%" height="100%"><path id="leaderPath"/><circle id="leaderDot" r="4"/><circle id="leaderPulse" r="4"/></svg>
+
+  <header id="top">
+    <div class="brand"><span class="glyph"></span><span><b>Holo</b>scope</span></div>
+    <nav id="crumbs"></nav>
+    <div class="tools">
+      <button id="btnBack" title="Back one step (triple-click)">Back</button>
+      <button id="btnOpen" title="Open / close the current object (hold 3 s)">Open / close</button>
+      <button id="btnReset" title="Reset view">Reset view</button>
+      <button id="btnSpin" class="on" title="Slow auto-rotate">Auto-rotate</button>
+    </div>
+  </header>
+
+  <aside id="lib" class="glass">
+    <div class="rail-h"><span class="mark"><i></i></span><span class="rt"><span class="lbl9">Library</span><span class="lbl9" id="libCount"></span></span></div>
+    <ul id="libList"></ul>
+    <div class="rail-f">
+      <label class="rb" for="file"><span class="ico">+</span><span class="lt">Import model<small>GLB · OBJ · STL · FBX · STEP</small></span></label>
+      <button id="btnHelp" class="rb"><span class="ico">?</span><span class="lt">How it works</span></button>
+    </div>
+    <input id="file" type="file" hidden multiple accept=".glb,.gltf,.obj,.stl,.ply,.fbx,.dae,.step,.stp,.iges,.igs,.brep,.brp">
+  </aside>
+
+  <div id="card" class="glass hidden"></div>
+  <aside id="detail" class="glass hidden"></aside>
+
+  <footer id="hints">
+    <span><b>Drag</b> rotate</span><span><b>Wheel</b> zoom</span><span><b>Right-drag</b> pan</span>
+    <span><b>Click</b> select</span><span><b>Double-click</b> focus</span><span><b>Hold 3 s</b> open / close</span><span><b>Triple-click</b> back</span>
+  </footer>
+
+  <svg id="ring" class="hidden" width="84" height="84" viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="34"/><circle class="fg" id="ringFg" cx="42" cy="42" r="34"/><text x="42" y="46" id="ringTxt">Opening</text></svg>
+  <div id="toast" class="hidden"></div>
+
+  <div id="loading"><div class="spinner"></div><div id="loadTxt">Loading</div><div class="bar"><i id="loadBar"></i></div></div>
+  <div id="drop" class="hidden"><div><b>Drop to import</b><small>3D models &amp; CAD files</small></div></div>
+
+  <div id="help" class="hidden"><div class="panel">
+    <div class="ph"><span>How it works</span><button id="helpClose" class="x">✕</button></div>
+    <div class="body">
+      <p><b>Open the object</b> — press and hold on the model for 3 s. Its parts drift apart along the direction they were fitted, keeping the overall shape. Hold again to close.</p>
+      <p><b>Inspect a part</b> — click it. It lights up and a callout with a leader line shows its key data.</p>
+      <p><b>Focus a part</b> — double-click. Everything else flies out of frame and the full data sheet opens on the right: specs, software stack, interfaces, electrical or mechanical detail, sourcing.</p>
+      <p><b>Go deeper</b> — hold 3 s on a focused part to open <i>it</i> into its own sub-parts. Repeat as far as the model goes.</p>
+      <p><b>Rotate</b> — click-and-drag any time, in any state. Wheel zooms, right-drag pans.</p>
+      <p><b>Step back</b> — triple-click anywhere (or <kbd>Esc</kbd>). The scene plays in reverse: parts return and re-assemble.</p>
+      <hr>
+      <p><b>Importing.</b> glTF/GLB keep their node tree as the part hierarchy. OBJ/STL/PLY/FBX/DAE are auto-split into parts by name or by connected solids. <b>STEP / IGES / BREP</b> CAD assemblies are tessellated in the browser (OpenCascade WASM) and keep their product tree.</p>
+      <p><b>Rich data from Blender.</b> Add custom properties on an object before exporting glTF with “Custom Properties” on: <code>label</code>, <code>kind</code> (mech | electronic | sensor), <code>desc</code>, <code>specs</code> (JSON object), <code>sw</code>, <code>mfr</code>, <code>pn</code>. Empties become assemblies; meshes become parts.</p>
+    </div></div></div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
