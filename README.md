@@ -16,7 +16,7 @@ It runs entirely client-side: no build step, no backend, no account.
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-user>/holoscope.git
+git clone https://github.com/markknoffler/holoscope.git
 cd holoscope
 npm run dev
 ```
